@@ -82,6 +82,8 @@ function onOpen() {
     .addItem('ปิดโหมดตอบเร็ว', 'removeKeepWarm')
     .addItem('ย้ายข้อมูลจากชีทเดิม (ครั้งเดียว)', 'migrateFromLegacy')
     .addToUi();
+  // เมนู "รอบเงินเดือน" อยู่ใน Round.gs · โปรเจกต์ที่ยังไม่มีไฟล์นั้นก็เปิดชีตได้ปกติ
+  if (typeof addRoundMenu_ === 'function') addRoundMenu_();
 }
 
 /* ================= ตั้งค่าครั้งแรก ================= */

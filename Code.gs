@@ -232,6 +232,8 @@ function doGet() {
 function doPost(e) {
   let body;
   try { body = JSON.parse(e.postData.contents); } catch (err) { return json_({ ok: false, error: 'bad request' }); }
+  // มาจากระบบ hrsupport (HrSync.gs) · โปรเจกต์ที่ยังไม่มีไฟล์นั้นไหลไปทางเดิม
+  if (body && body.hrsync && typeof hsHandle_ === 'function') return json_(hsHandle_(body));
   if (body && body.events) { // มาจาก LINE webhook
     handleLine_(body.events);
     return ContentService.createTextOutput('OK');

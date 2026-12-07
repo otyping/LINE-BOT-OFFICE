@@ -350,6 +350,8 @@ function rdReadSource_(p) {
   const empSheet = book.getSheetByName('พนักงาน');
   if (!empSheet) throw new Error('ไฟล์ข้อมูลพนักงานไม่มีแท็บ "พนักงาน"');
   const empAll = empSheet.getDataRange().getValues();
+  const empShown = empSheet.getDataRange().getDisplayValues();   // เวลา "14:00-23:00" ต้องได้ตามที่เห็น
+  const WORK_COL = 'เวลางาน (เฉพาะคน)', OFF_COL = 'วันหยุดประจำ';
   const col = {};
   empAll[0].forEach((h, i) => { col[String(h).trim()] = i; });
   RD.EMP_COLS.forEach(h => {
@@ -362,7 +364,10 @@ function rdReadSource_(p) {
     const e = { code: code, name: String(cell(r, 'ชื่อ - สกุล')).trim(), nick: String(cell(r, 'ชื่อเล่น')).trim(),
                 dept: String(cell(r, 'แผนก')).trim(), from: ymd(cell(r, 'วันเริ่มงาน')), to: ymd(cell(r, 'วันที่ออก')),
                 order: i,
-                duty: String(cell(r, 'งานเสริม') || '').split(',').map(x => x.trim()).filter(Boolean) };
+                duty: String(cell(r, 'งานเสริม') || '').split(',').map(x => x.trim()).filter(Boolean),
+                // คอลัมน์ไม่บังคับ (เพิ่ม 7 ธ.ค. 2569 สำหรับ Manager): เวลาของคนนี้ชนะเวลาแผนก · วันหยุดประจำสัปดาห์
+                work: (WORK_COL in col) ? String(empShown[i + 1][col[WORK_COL]]).trim() : '',
+                off: (OFF_COL in col) ? String(empShown[i + 1][col[OFF_COL]]).trim() : '' };
     e.duty.filter(d => duties.indexOf(d) < 0).forEach(d => badDuty.push(code + ' "' + d + '"'));
     e.duty = e.duty.filter(d => duties.indexOf(d) >= 0);
     if ((e.from && e.from > p.end) || (e.to && e.to < p.start)) return;   // ไม่ได้เป็นพนักงานในรอบนี้สักวัน

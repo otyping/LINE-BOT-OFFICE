@@ -337,12 +337,14 @@ function rdReadSource_(p) {
   rdRows_(book, 'แผนก').forEach((r, i) => { const d = String(r[0]).trim(); if (d) deptOrder[d] = i; });
   const duties = rdRows_(book, 'งานเสริม').map(r => String(r[0]).trim()).filter(Boolean);
 
-  // ประเภทจ้าง ณ รอบนี้: แถวรายคนชนะแถวแผนก · หลายแถว = เอาแถวที่ "มีผลตั้งแต่รอบ" ล่าสุดที่ไม่เกินรอบนี้
+  // ประเภทจ้าง + อัตรา ณ รอบนี้: แถวรายคนชนะแถวแผนก · หลายแถว = เอาแถวที่ "มีผลตั้งแต่รอบ" ล่าสุดที่ไม่เกินรอบนี้
+  // อัตรา (คอลัมน์ D) ส่งให้ hrsupport คิดเงิน — ชีตนี้เป็นที่เดียวที่ HR แก้ค่าจ้าง (8 ธ.ค. 2569)
   const byKey = {};
   rdRows_(book, 'ค่าจ้าง').forEach(r => {
     const who = String(r[0]).trim(), type = String(r[2]).trim(), since = String(r[4]).trim();
     if (!who || !type || !since || since > p.key) return;
-    if (!byKey[who] || byKey[who].since <= since) byKey[who] = { type: type, since: since };
+    const rate = typeof r[3] === 'number' ? r[3] : String(r[3]).replace(/,/g, '').trim();
+    if (!byKey[who] || byKey[who].since <= since) byKey[who] = { type: type, rate: rate, since: since };
   });
 
   const emps = [], noPay = [], badDuty = [];
@@ -352,6 +354,8 @@ function rdReadSource_(p) {
   const empAll = empSheet.getDataRange().getValues();
   const empShown = empSheet.getDataRange().getDisplayValues();   // เวลา "14:00-23:00" ต้องได้ตามที่เห็น
   const WORK_COL = 'เวลางาน (เฉพาะคน)', OFF_COL = 'วันหยุดประจำ';
+  // คอลัมน์ไม่บังคับ (8 ธ.ค. 2569) · ว่าง = ค่าตั้งต้นของ hrsupport (ประกันสังคม · พักร้อน 6 วัน)
+  const DEDUCT_COL = 'การหักเงิน', VAC_COL = 'สิทธิ์ลาพักร้อน (วัน)';
   const col = {};
   empAll[0].forEach((h, i) => { col[String(h).trim()] = i; });
   RD.EMP_COLS.forEach(h => {
@@ -367,12 +371,15 @@ function rdReadSource_(p) {
                 duty: String(cell(r, 'งานเสริม') || '').split(',').map(x => x.trim()).filter(Boolean),
                 // คอลัมน์ไม่บังคับ (เพิ่ม 7 ธ.ค. 2569 สำหรับ Manager): เวลาของคนนี้ชนะเวลาแผนก · วันหยุดประจำสัปดาห์
                 work: (WORK_COL in col) ? String(empShown[i + 1][col[WORK_COL]]).trim() : '',
-                off: (OFF_COL in col) ? String(empShown[i + 1][col[OFF_COL]]).trim() : '' };
+                off: (OFF_COL in col) ? String(empShown[i + 1][col[OFF_COL]]).trim() : '',
+                deduct: (DEDUCT_COL in col) ? String(cell(r, DEDUCT_COL)).trim() : '',
+                vacation: (VAC_COL in col) ? String(cell(r, VAC_COL)).trim() : '' };
     e.duty.filter(d => duties.indexOf(d) < 0).forEach(d => badDuty.push(code + ' "' + d + '"'));
     e.duty = e.duty.filter(d => duties.indexOf(d) >= 0);
     if ((e.from && e.from > p.end) || (e.to && e.to < p.start)) return;   // ไม่ได้เป็นพนักงานในรอบนี้สักวัน
     const pay = byKey[code] || byKey[e.dept];
     e.pay = pay ? pay.type : '';
+    e.rate = pay ? pay.rate : '';
     if (!e.pay) noPay.push(code);
     emps.push(e);
   });

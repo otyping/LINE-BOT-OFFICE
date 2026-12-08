@@ -51,6 +51,7 @@ function hsRead_(key) {
   return {
     ok: true, key: key, start: p.start, end: p.end, label: p.label,
     emps: src.emps.map(e => ({ code: e.code, name: e.name, nick: e.nick, dept: e.dept, pay: e.pay,
+                                rate: e.rate, deduct: e.deduct, vacation: e.vacation,
                                 duty: e.duty, from: e.from, to: e.to, work: e.work, off: e.off })),
     depts: hsTimes_(book, 'แผนก'),
     duties: hsTimes_(book, 'งานเสริม'),
